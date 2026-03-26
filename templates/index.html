@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FAQ Chatbot</title>
+    <style>
+        :root{
+            --bg1:#0f172a;
+            --bg2:#111827;
+            --card:#0b1220cc;
+            --border:#273549;
+            --text:#e5e7eb;
+            --muted:#9ca3af;
+            --accent:#22c55e;
+            --accent2:#3b82f6;
+            --danger:#ef4444;
+            --shadow: 0 18px 55px rgba(0,0,0,.45);
+            --radius:16px;
+            --font: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+        }
+
+        *{ box-sizing: border-box; }
+
+        body{
+            margin:0;
+            font-family: var(--font);
+            color: var(--text);
+            min-height: 100vh;
+            background: radial-gradient(1200px 700px at 10% 10%, rgba(59,130,246,.25), transparent 60%),
+                        radial-gradient(900px 600px at 80% 30%, rgba(34,197,94,.18), transparent 55%),
+                        linear-gradient(180deg, var(--bg1), var(--bg2));
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding: 18px;
+        }
+
+        .card{
+            width: 720px;
+            max-width: 100%;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow:hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-header{
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(39,53,73,.75);
+            display:flex;
+            align-items:baseline;
+            justify-content:space-between;
+            gap: 12px;
+        }
+
+        .card-header h2{
+            margin:0;
+            font-size: 18px;
+            letter-spacing: .2px;
+        }
+
+        .badge{
+            font-size: 12px;
+            color: var(--muted);
+            padding: 6px 10px;
+            border: 1px solid rgba(39,53,73,.9);
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .content{
+            padding: 18px 20px 20px;
+        }
+
+        .response-box{
+            background: rgba(17,24,39,.55);
+            border: 1px solid rgba(39,53,73,.85);
+            border-radius: 12px;
+            padding: 14px 14px;
+            margin-bottom: 14px;
+            min-height: 70px;
+        }
+
+        #response{
+            margin:0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.45;
+            font-size: 14.5px;
+        }
+
+        #response.placeholder{
+            color: var(--muted);
+        }
+
+        .composer{
+            display:flex;
+            gap: 10px;
+            align-items:center;
+        }
+
+        input[type="text"]{
+            flex: 1;
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(39,53,73,.95);
+            background: rgba(11,18,32,.55);
+            color: var(--text);
+            font-size: 14.5px;
+        }
+
+        input[type="text"]::placeholder{
+            color: rgba(156,163,175,.85);
+        }
+
+        input[type="text"]:focus{
+            outline:none;
+            border-color: rgba(59,130,246,.85);
+            box-shadow: 0 0 0 3px rgba(59,130,246,.18);
+        }
+
+        button{
+            height: 44px;
+            padding: 0 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(34,197,94,.65);
+            background: linear-gradient(180deg, rgba(34,197,94,.95), rgba(34,197,94,.75));
+            color: #07130c;
+            font-weight: 700;
+            cursor:pointer;
+            transition: transform .08s ease, filter .15s ease;
+            letter-spacing: .2px;
+        }
+
+        button:hover:not(:disabled){
+            filter: brightness(1.05);
+        }
+
+        button:active:not(:disabled){
+            transform: scale(.99);
+        }
+
+        button:disabled{
+            opacity:.6;
+            cursor:not-allowed;
+        }
+
+        .hint{
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 12.5px;
+        }
+
+        .footer-note{
+            margin-top: 12px;
+            color: rgba(229,231,235,.75);
+            font-size: 12.5px;
+        }
+        .loading{
+            color: var(--accent2);
+        }
+        .error{
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="card-header">
+            <h2>FAQ Chatbot</h2>
+            <div class="badge">TF-IDF + cosine similarity</div>
+        </div>
+
+        <div class="content">
+            <div class="composer">
+                <input type="text" id="userInput" placeholder="Type your question..." autocomplete="off">
+                <button id="sendBtn" type="button" onclick="sendMessage()">Send</button>
+            </div>
+
+            <div class="response-box">
+                <p id="response" class="placeholder">Ask a question about your product or topic.</p>
+            </div>
+
+            <div class="hint">Tip: Ask about delivery, tracking, returns, refunds, or order changes.</div>
+           
+        </div>
+    </div>
+
+    <script>
+        const inputEl = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+
+        function sendMessage() {
+            let message = inputEl.value.trim();
+            if (!message) {
+                const r = document.getElementById("response");
+                r.textContent = "Please type a question first.";
+                r.classList.remove("loading", "placeholder");
+                r.classList.add("error");
+                return;
+            }
+
+            sendBtn.disabled = true;
+            inputEl.disabled = true;
+
+            const r = document.getElementById("response");
+            r.textContent = "Thinking...";
+            r.classList.remove("placeholder", "error");
+            r.classList.add("loading");
+
+            fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message })
+            })
+            .then(res => res.json())
+            .then(data => {
+                r.textContent = data.response;
+                r.classList.remove("loading", "error");
+            })
+            .catch(() => {
+                r.textContent = "Sorry, something went wrong. Try again.";
+                r.classList.remove("loading", "placeholder");
+                r.classList.add("error");
+            })
+            .finally(() => {
+                sendBtn.disabled = false;
+                inputEl.disabled = false;
+                inputEl.value = "";
+                inputEl.focus();
+            });
+        }
+
+        // Submit on Enter.
+        inputEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+</html>
